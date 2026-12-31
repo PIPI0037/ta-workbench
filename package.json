@@ -1,0 +1,22 @@
+{
+  "name": "ta-workbench-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "build": "tsc --noEmit --types vite/client --strict --skipLibCheck --lib DOM,ES2022 --target ES2022 --module ESNext --moduleResolution bundler --jsx react-jsx main.tsx weekly.ts && vite build",
+    "dev": "vite"
+  },
+  "dependencies": {
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.4",
+    "typescript": "6.0.3",
+    "vite": "8.2.2",
+    "vitest": "4.1.11"
+  }
+}
