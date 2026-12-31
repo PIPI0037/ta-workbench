@@ -25,7 +25,7 @@ const scheduleTypes = [...sessionActivityTypes, 'Assignment']
 
 function getErrors(error: unknown): FieldErrors {
   if (error instanceof ZodError) return Object.fromEntries(error.issues.map((issue) => [String(issue.path[0] ?? 'form'), issue.message]))
-  return { form: error instanceof Error ? error.message : '保存失败，请稍后重试' }
+  return { form: error instanceof Error ? error.message : 'Could not save changes. Try again.' }
 }
 
 function moveMonth(value: Date, amount: number) {
@@ -38,17 +38,17 @@ function CalendarDay({ date, month, sessions, courseMap, onAdd }: { date: Date; 
   return (
     <section className={`calendar-day ${isOutsideMonth ? 'calendar-day--outside' : ''}`} data-date={dateKey}>
       <header className="calendar-day__header">
-        <div><strong>{date.getUTCDate()}</strong><span>{formatCalendarDay(date).split(' ')[0]}</span></div>
-        <button className="calendar-day__add" type="button" onClick={() => onAdd(dateKey)} aria-label={`在 ${dateKey} 添加活动`}>＋</button>
+        <div><strong>{date.getUTCDate()}</strong><span>{formatCalendarDay(date).split(' ').at(-1)}</span></div>
+        <button className="calendar-day__add" type="button" onClick={() => onAdd(dateKey)} aria-label={`Add session on ${dateKey}`}>+</button>
       </header>
       <div className="calendar-day__sessions">
-        {sessions.length === 0 ? <span className="calendar-day__empty">暂无安排</span> : sessions.map((session) => {
+        {sessions.length === 0 ? <span className="calendar-day__empty">No sessions</span> : sessions.map((session) => {
           const course = courseMap.get(session.course_id)
           const type = session.activity_type || 'Other'
           return <Link className={`calendar-session calendar-session--${session.status.toLowerCase()} calendar-session--activity-${categorySlug(type)}`} to={session.taskId ? `/tasks/${session.taskId}` : `/sessions/${session.id}`} key={session.id}>
-            <span className="calendar-session__time">{isDateOnly(session.start_at) ? '提交截止' : session.start_at ? formatTime(session.start_at) : '待排期'}</span>
+            <span className="calendar-session__time">{isDateOnly(session.start_at) ? 'Submission due' : session.start_at ? formatTime(session.start_at) : 'Unscheduled'}</span>
             <strong>{session.topic}</strong>
-            <small><span className={`calendar-session__category category-label category-label--activity-${categorySlug(type)}`}>{type}</span> · {course?.code ?? '综合事务'}{!session.taskId && ` · ${session.venue ?? (session.online_url ? '线上活动' : '未设地点')}`}</small>
+            <small><span className={`calendar-session__category category-label category-label--activity-${categorySlug(type)}`}>{type}</span> · {course?.code ?? 'General admin'}{!session.taskId && ` · ${session.venue ?? (session.online_url ? 'Online session' : 'No venue')}`}</small>
           </Link>
         })}
       </div>
@@ -61,7 +61,7 @@ function CalendarView({ view, anchorDate, sessions, courseMap, onAdd }: { view: 
   const month = view === 'month' ? anchorDate.getUTCMonth() : undefined
   return (
     <div className={`calendar-shell calendar-shell--${view}`}>
-      <div className="calendar-weekdays" aria-hidden="true">{['周一', '周二', '周三', '周四', '周五', '周六', '周日'].map((day) => <span key={day}>{day}</span>)}</div>
+      <div className="calendar-weekdays" aria-hidden="true">{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => <span key={day}>{day}</span>)}</div>
       <div className="calendar-grid">
         {dates.map((date) => <CalendarDay date={date} month={month} sessions={sessions.get(calendarDateKey(date)) ?? []} courseMap={courseMap} onAdd={onAdd} key={calendarDateKey(date)} />)}
       </div>
@@ -133,7 +133,7 @@ export function SchedulePage() {
     try {
       await saveSession(value)
       setSearchParams({})
-      setFeedback({ kind: 'success', message: '教学活动已保存。' })
+      setFeedback({ kind: 'success', message: 'Session saved.' })
     } catch (error) {
       setErrors(getErrors(error))
     }
@@ -167,24 +167,24 @@ export function SchedulePage() {
 
   return (
     <section className="page-section">
-      <div className="category-legend" aria-label="日程类型颜色图例">{scheduleTypes.map((type) => <span key={type}><i className={`category-swatch category-swatch--activity-${categorySlug(type)}`} />{type}</span>)}</div>
-      <div className="page-heading"><div><p className="eyebrow">SCHEDULE · SEMESTER CALENDAR</p><h1>周日程</h1><p className="page-description">按周或按月查看课程安排；点击日期可新增当天活动，点击活动可查看、编辑或删除。</p></div><div className="current-context-card"><span>查看范围</span><strong>{semesterScope === 'all' ? '所有学期' : selectedSemester?.name ?? '未设置'}</strong></div></div>
-      {feedback && <div className={`feedback feedback--${feedback.kind}`} role="status"><span>{feedback.kind === 'success' ? '✓' : '!'}</span>{feedback.message}<button type="button" onClick={() => setFeedback(null)} aria-label="关闭提示">×</button></div>}
+      <div className="category-legend" aria-label="Session type legend">{scheduleTypes.map((type) => <span key={type}><i className={`category-swatch category-swatch--activity-${categorySlug(type)}`} />{type}</span>)}</div>
+      <div className="page-heading"><div><p className="eyebrow">SEMESTER CALENDAR</p><h1>Schedule</h1><p className="page-description">Select a date to add a session. Open a session to view, edit or delete it.</p></div><div className="current-context-card"><span>Semester</span><strong>{semesterScope === 'all' ? 'All semesters' : selectedSemester?.name ?? 'Not set'}</strong></div></div>
+      {feedback && <div className={`feedback feedback--${feedback.kind}`} role="status"><span>{feedback.kind === 'success' ? '✓' : '!'}</span>{feedback.message}<button type="button" onClick={() => setFeedback(null)} aria-label="Dismiss notification">×</button></div>}
       {searchParams.get('new') === '1' && <SessionForm key={`new-${defaultCourseId ?? ''}-${searchParams.get('date') ?? ''}`} courses={editableCourses} defaultCourseId={defaultCourseId} defaultDate={searchParams.get('date') ?? undefined} errors={errors} onCancel={closeEditor} onSubmit={handleSubmit} />}
       <div className="schedule-toolbar">
-        <div className="view-switch" role="tablist" aria-label="日程视图"><button type="button" className={view === 'week' ? 'view-switch__active' : ''} onClick={() => setView('week')}>周</button><button type="button" className={view === 'month' ? 'view-switch__active' : ''} onClick={() => setView('month')}>月</button><button type="button" className={view === 'list' ? 'view-switch__active' : ''} onClick={() => setView('list')}>列表</button></div>
-        <div className="calendar-navigation"><button type="button" className="button button--small" onClick={() => moveCalendar(-1)} aria-label="上一周期">←</button><strong>{periodLabel}</strong><button type="button" className="button button--small" onClick={() => moveCalendar(1)} aria-label="下一周期">→</button><button type="button" className="button button--small" onClick={resetCalendar}>本学期起点</button></div>
-        <label className="toolbar-field">学期<DropdownSelect value={semesterScope} onChange={(event) => selectSemester(event.target.value)}>
-          <option value="current">当前学期</option><option value="all">所有学期</option>
+        <div className="view-switch" role="tablist" aria-label="Schedule view"><button type="button" className={view === 'week' ? 'view-switch__active' : ''} onClick={() => setView('week')}>Week</button><button type="button" className={view === 'month' ? 'view-switch__active' : ''} onClick={() => setView('month')}>Month</button><button type="button" className={view === 'list' ? 'view-switch__active' : ''} onClick={() => setView('list')}>List</button></div>
+        <div className="calendar-navigation"><button type="button" className="button button--small" onClick={() => moveCalendar(-1)} aria-label="Previous period">←</button><strong>{periodLabel}</strong><button type="button" className="button button--small" onClick={() => moveCalendar(1)} aria-label="Next period">→</button><button type="button" className="button button--small" onClick={resetCalendar}>Semester start</button></div>
+        <label className="toolbar-field">Semester<DropdownSelect value={semesterScope} onChange={(event) => selectSemester(event.target.value)}>
+          <option value="current">Current semester</option><option value="all">All semesters</option>
           {semesters.map((semester) => <option value={semester.id} key={semester.id}>{semester.name}</option>)}
         </DropdownSelect></label>
-        <label className="toolbar-field">工作台分区<DropdownSelect value={focusFilter} onChange={(event) => setFocusFilter(event.target.value)}><option value="all">全部活动</option><option value="unconfirmed">待确认 / 待排期</option></DropdownSelect></label>
-        <label className="toolbar-field">课程<DropdownSelect value={courseFilter} onChange={(event) => setCourseFilter(event.target.value)}><option value="all">全部课程</option>{scopedCourses.map((course) => <option value={course.id} key={course.id}>{course.code} · {course.name}</option>)}</DropdownSelect></label>
-        <label className="toolbar-field">类型<DropdownSelect value={activityFilter} onChange={(event) => setActivityFilter(event.target.value)}><option value="all">全部类型</option>{activityTypes.map((type) => <option value={type} key={type}>{type}</option>)}</DropdownSelect></label>
-        <label className="toolbar-field">状态<DropdownSelect value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="all">全部状态</option><option value="Tentative">Tentative</option><option value="Confirmed">Confirmed</option><option value="Completed">Completed</option><option value="Cancelled">Cancelled</option></DropdownSelect></label>
-        <button className="button button--primary" type="button" onClick={() => openNewSession()}>＋ 新建活动</button>
+        <label className="toolbar-field">Show<DropdownSelect value={focusFilter} onChange={(event) => setFocusFilter(event.target.value)}><option value="all">All activities</option><option value="unconfirmed">Pending sessions</option></DropdownSelect></label>
+        <label className="toolbar-field">Course<DropdownSelect value={courseFilter} onChange={(event) => setCourseFilter(event.target.value)}><option value="all">All courses</option>{scopedCourses.map((course) => <option value={course.id} key={course.id}>{course.code} · {course.name}</option>)}</DropdownSelect></label>
+        <label className="toolbar-field">Type<DropdownSelect value={activityFilter} onChange={(event) => setActivityFilter(event.target.value)}><option value="all">All types</option>{activityTypes.map((type) => <option value={type} key={type}>{type}</option>)}</DropdownSelect></label>
+        <label className="toolbar-field">Status<DropdownSelect value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="Tentative">Tentative</option><option value="Confirmed">Confirmed</option><option value="Completed">Completed</option><option value="Cancelled">Cancelled</option></DropdownSelect></label>
+        <button className="button button--primary" type="button" onClick={() => openNewSession()}>+ New session</button>
       </div>
-      {!currentSemester && semesterScope === 'current' ? <EmptyState title="先设置当前学期" description="周日程默认使用当前学期。你也可以切换到全部学期查看历史记录。" action={<Link className="button button--primary" to="/settings">前往设置</Link>} /> : view === 'list' ? allSessions.length === 0 ? <EmptyState title="还没有教学活动" description="从具体日期或快速添加建立第一条活动。" action={<button className="button button--primary" type="button" onClick={() => openNewSession()}>新建活动</button>} /> : <div className="session-list">{allSessions.map((session) => <SessionListItem key={session.id} session={session} course={courseMap.get(session.course_id)} semester={semesterMap.get(courseMap.get(session.course_id)?.semester_id ?? '')} now={now} />)}</div> : <><div className="calendar-period-note">{calendarStart.toISOString().slice(0, 10)} 至 {calendarEnd.toISOString().slice(0, 10)} · 共 {view === 'week' ? 7 : 42} 个日期格</div><CalendarView view={view} anchorDate={effectiveAnchorDate} sessions={calendarSessions} courseMap={courseMap} onAdd={openNewSession} /><section className="schedule-unscheduled"><div className="section-heading section-heading--compact"><div><p className="eyebrow">UNSCHEDULED</p><h2>待排期活动</h2><p>没有开始时间的 Tentative 活动会保留在这里。</p></div><span className="section-count">{unscheduledSessions.length}</span></div>{unscheduledSessions.length === 0 ? <p className="dashboard-empty-copy">当前筛选下没有待排期活动。</p> : <div className="session-list">{unscheduledSessions.map((session) => <SessionListItem key={session.id} session={session} course={courseMap.get(session.course_id)} semester={semesterMap.get(courseMap.get(session.course_id)?.semester_id ?? '')} now={now} />)}</div>}</section></>}
+      {!currentSemester && semesterScope === 'current' ? <EmptyState title="Select a current semester" description="The schedule opens on the current semester. Select All semesters to see past sessions." action={<Link className="button button--primary" to="/settings">Go to settings</Link>} /> : view === 'list' ? allSessions.length === 0 ? <EmptyState title="No sessions yet" description="Select a date or use New session to add your first session." action={<button className="button button--primary" type="button" onClick={() => openNewSession()}>New session</button>} /> : <div className="session-list">{allSessions.map((session) => <SessionListItem key={session.id} session={session} course={courseMap.get(session.course_id)} semester={semesterMap.get(courseMap.get(session.course_id)?.semester_id ?? '')} now={now} />)}</div> : <><div className="calendar-period-note">{calendarStart.toISOString().slice(0, 10)} to {calendarEnd.toISOString().slice(0, 10)} · {view === 'week' ? 7 : 42} days</div><CalendarView view={view} anchorDate={effectiveAnchorDate} sessions={calendarSessions} courseMap={courseMap} onAdd={openNewSession} /><section className="schedule-unscheduled"><div className="section-heading section-heading--compact"><div><p className="eyebrow">UNSCHEDULED</p><h2>Unscheduled sessions</h2><p>Tentative sessions without a start time appear here.</p></div><span className="section-count">{unscheduledSessions.length}</span></div>{unscheduledSessions.length === 0 ? <p className="dashboard-empty-copy">No unscheduled sessions match these filters.</p> : <div className="session-list">{unscheduledSessions.map((session) => <SessionListItem key={session.id} session={session} course={courseMap.get(session.course_id)} semester={semesterMap.get(courseMap.get(session.course_id)?.semester_id ?? '')} now={now} />)}</div>}</section></>}
     </section>
   )
 }

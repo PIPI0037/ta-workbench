@@ -62,28 +62,28 @@ async function resolveRelations(input: { semester_id: string; course_id?: string
   let courseId = input.course_id
   const sessionId = input.session_id
   const semester = await db.semesters.get(semesterId)
-  if (!semester) throw new Error('所属学期不存在')
-  if (semester.status === 'Archived') throw new Error('Archived 学期中的任务为只读状态，请先恢复学期')
+  if (!semester) throw new Error('The semester does not exist.')
+  if (semester.status === 'Archived') throw new Error('Tasks in archived semesters are read-only. Restore the semester first.')
 
   if (sessionId) {
     const session = await db.sessions.get(sessionId)
-    if (!session) throw new Error('所选 Session 不存在')
+    if (!session) throw new Error('The selected session does not exist.')
     const sessionCourse = await db.courses.get(session.course_id)
-    if (!sessionCourse) throw new Error('Session 所属课程不存在')
-    if (courseId && courseId !== session.course_id) throw new Error('Task 的 Session 与 Course 不一致')
-    if (semesterId !== sessionCourse.semester_id) throw new Error('Task 的 Session、Course 与 Semester 不一致')
+    if (!sessionCourse) throw new Error('The course for this session does not exist.')
+    if (courseId && courseId !== session.course_id) throw new Error('The session and course for this task do not match.')
+    if (semesterId !== sessionCourse.semester_id) throw new Error('The session and course do not match the task semester.')
     courseId = session.course_id
     semesterId = sessionCourse.semester_id
   }
 
   if (courseId) {
     const course = await db.courses.get(courseId)
-    if (!course) throw new Error('所属课程不存在')
-    if (course.semester_id !== semesterId) throw new Error('Task 的 Course 与 Semester 不一致')
-    if (course.status === 'Archived') throw new Error('Archived 课程中的任务为只读状态，请先恢复课程')
+    if (!course) throw new Error('The course does not exist.')
+    if (course.semester_id !== semesterId) throw new Error('The course and semester for this task do not match.')
+    if (course.status === 'Archived') throw new Error('Tasks in archived courses are read-only. Restore the course first.')
   }
 
-  if (input.teacher_id && !(await db.teachers.get(input.teacher_id))) throw new Error('所选教师不存在')
+  if (input.teacher_id && !(await db.teachers.get(input.teacher_id))) throw new Error('The selected instructor does not exist.')
   return { semesterId, courseId, sessionId }
 }
 
@@ -139,7 +139,7 @@ function createStatusUpdate(task: Task, previous: Task): TaskUpdate {
   const update = {
     task_id: task.id,
     update_type: 'Status Change' as const,
-    body: `状态从 ${previous.status} 变更为 ${task.status}`,
+    body: `Status changed from ${previous.status} to ${task.status}`,
     status_after: task.status,
     next_action_after: task.next_action,
     id: createId(),
@@ -152,7 +152,7 @@ function createStatusUpdate(task: Task, previous: Task): TaskUpdate {
 
 export async function saveProgress(input: ProgressInput): Promise<{ task: Task; update: TaskUpdate }> {
   const task = await db.tasks.get(input.task_id)
-  if (!task) throw new Error('找不到要更新的任务')
+  if (!task) throw new Error('Could not find the task to update.')
   await assertTaskEditable(task)
   const status = input.status_after ?? task.status
   const body = input.body.trim()
@@ -201,15 +201,15 @@ export async function saveProgress(input: ProgressInput): Promise<{ task: Task; 
 
 export async function changeTaskStatus(taskId: string, status: TaskStatus, fields: Omit<ProgressInput, 'task_id' | 'status_after' | 'body'> & { body?: string } = {}): Promise<{ task: Task; update: TaskUpdate }> {
   const task = await db.tasks.get(taskId)
-  if (!task) throw new Error('找不到要更新的任务')
-  return saveProgress({ ...fields, task_id: taskId, status_after: status, body: fields.body ?? `状态从 ${task.status} 变更为 ${status}` })
+  if (!task) throw new Error('Could not find the task to update.')
+  return saveProgress({ ...fields, task_id: taskId, status_after: status, body: fields.body ?? `Status changed from ${task.status} to ${status}` })
 }
 
 export async function deleteTask(id: string): Promise<void> {
   const task = await db.tasks.get(id)
-  if (!task) throw new Error('找不到要删除的任务')
+  if (!task) throw new Error('Could not find the task to delete.')
   const updates = await db.task_updates.where('task_id').equals(id).count()
-  if (updates > 0) throw new Error('已有进展记录的任务不能物理删除，只能标记为 Cancelled')
+  if (updates > 0) throw new Error('Tasks with progress updates cannot be deleted. Mark the task as Cancelled.')
   await db.tasks.delete(id)
 }
 

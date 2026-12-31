@@ -13,18 +13,18 @@ export function SessionListItem({ session, course, semester, now }: { session: S
       <div className="session-list-item__date"><strong>{formatDateTime(session.start_at)}</strong></div>
       <div className="session-list-item__main">
         <div className="session-list-item__title"><h3>{session.topic}</h3><span className="category-label category-label--activity-assignment">Assignment</span></div>
-        <p>{course ? `${course.code} · ${course.name}` : '综合事务'}</p>
+        <p>{course ? `${course.code} · ${course.name}` : 'General admin'}</p>
       </div>
-      <div className="session-list-item__meta">{session.status === 'Confirmed' ? '提交截止' : session.status}</div>
+      <div className="session-list-item__meta">{session.status === 'Confirmed' ? 'Submission due' : session.status}</div>
     </Link>
   }
   const pastConfirmed = isPastConfirmed(session, now)
   const weekNumber = displayWeekNumber(session.week_number_override, semester?.teaching_start_date, session.start_at)
   return (
     <Link className={`session-list-item ${session.status === 'Cancelled' ? 'session-list-item--cancelled' : ''}`} to={`/sessions/${session.id}`}>
-      <div className="session-list-item__date"><strong>{session.start_at ? formatDateTime(session.start_at) : '待排期'}</strong>{session.end_at && <small>至 {formatDateTime(session.end_at)}</small>}</div>
-      <div className="session-list-item__main"><div className="session-list-item__title"><h3>{session.topic}</h3><span className={`badge ${session.status === 'Confirmed' ? 'badge--active' : session.status === 'Cancelled' ? 'badge--muted' : ''}`}>{statusLabels[session.status]}</span>{pastConfirmed && <span className="badge badge--warning">已发生待确认</span>}{session.last_change_at && <span className="badge badge--changed">Changed</span>}</div><p>{course ? `${course.code} · ${course.name}` : '未知课程'} · {session.activity_type}</p></div>
-      <div className="session-list-item__meta"><span>{session.venue ?? (session.online_url ? '线上活动' : '未设地点')}</span><span>{weekNumber ? `Week ${weekNumber}` : '未排周次'}</span></div>
+      <div className="session-list-item__date"><strong>{session.start_at ? formatDateTime(session.start_at) : 'Unscheduled'}</strong>{session.end_at && <small>to {formatDateTime(session.end_at)}</small>}</div>
+      <div className="session-list-item__main"><div className="session-list-item__title"><h3>{session.topic}</h3><span className={`badge ${session.status === 'Confirmed' ? 'badge--active' : session.status === 'Cancelled' ? 'badge--muted' : ''}`}>{statusLabels[session.status]}</span>{pastConfirmed && <span className="badge badge--warning">Past session · Check status</span>}{session.last_change_at && <span className="badge badge--changed">Changed</span>}</div><p>{course ? `${course.code} · ${course.name}` : 'Unknown course'} · {session.activity_type}</p></div>
+      <div className="session-list-item__meta"><span>{session.venue ?? (session.online_url ? 'Online session' : 'No venue')}</span><span>{weekNumber ? `Week ${weekNumber}` : 'Week not set'}</span></div>
     </Link>
   )
 }

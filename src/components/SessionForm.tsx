@@ -73,27 +73,27 @@ export function SessionForm({
 
   return (
     <form className="editor-card" onSubmit={submit} noValidate>
-      <div className="editor-card__heading"><div><p className="eyebrow">{session ? 'EDIT SESSION' : 'NEW SESSION'}</p><h2>{session ? '编辑教学活动' : '添加教学活动'}</h2></div><button type="button" className="icon-button" onClick={onCancel} aria-label="关闭表单">×</button></div>
+      <div className="editor-card__heading"><div><p className="eyebrow">{session ? 'EDIT SESSION' : 'NEW SESSION'}</p><h2>{session ? 'Edit session' : 'Add session'}</h2></div><button type="button" className="icon-button" onClick={onCancel} aria-label="Close form">×</button></div>
       <FieldError message={errors.form} />
       <div className="form-grid">
-        <label>所属课程<DropdownSelect autoFocus value={value.course_id} onChange={(event) => update('course_id', event.target.value)} aria-invalid={Boolean(errors.course_id)}><option value="">请选择课程</option>{courses.map((course) => <option key={course.id} value={course.id}>{course.code} · {course.name}</option>)}</DropdownSelect><FieldError message={errors.course_id} /></label>
-        <label>活动主题<input value={value.topic} onChange={(event) => update('topic', event.target.value)} placeholder="例如：Week 3 Studio Crit" aria-invalid={Boolean(errors.topic)} /><FieldError message={errors.topic} /></label>
-        <label>活动类型<DropdownSelect value={value.activity_type} onChange={(event) => update('activity_type', event.target.value)}>{sessionActivityTypes.map((type) => <option value={type} key={type}>{type}</option>)}</DropdownSelect></label>
-        <label>状态<DropdownSelect value={value.status} onChange={(event) => update('status', event.target.value as SessionStatus)}><option value="Tentative">Tentative · 待确认</option><option value="Confirmed">Confirmed · 已确认</option><option value="Completed">Completed · 已完成</option><option value="Cancelled">Cancelled · 已取消</option></DropdownSelect></label>
+        <label>Course<DropdownSelect autoFocus value={value.course_id} onChange={(event) => update('course_id', event.target.value)} aria-invalid={Boolean(errors.course_id)}><option value="">Select a course</option>{courses.map((course) => <option key={course.id} value={course.id}>{course.code} · {course.name}</option>)}</DropdownSelect><FieldError message={errors.course_id} /></label>
+        <label>Session title<input value={value.topic} onChange={(event) => update('topic', event.target.value)} placeholder="e.g. Week 3 studio critique" aria-invalid={Boolean(errors.topic)} /><FieldError message={errors.topic} /></label>
+        <label>Session type<DropdownSelect value={value.activity_type} onChange={(event) => update('activity_type', event.target.value)}>{sessionActivityTypes.map((type) => <option value={type} key={type}>{type}</option>)}</DropdownSelect></label>
+        <label>Status<DropdownSelect value={value.status} onChange={(event) => update('status', event.target.value as SessionStatus)}><option value="Tentative">Tentative</option><option value="Confirmed">Confirmed</option><option value="Completed">Completed</option><option value="Cancelled">Cancelled</option></DropdownSelect></label>
       </div>
       <div className="form-grid">
-        <label>开始时间（香港时间）<input type="datetime-local" step="900" value={value.start_at} onChange={(event) => update('start_at', event.target.value)} aria-invalid={Boolean(errors.start_at)} /><FieldError message={errors.start_at} /></label>
-        <label>结束时间（香港时间）<input type="datetime-local" step="900" value={value.end_at} onChange={(event) => update('end_at', event.target.value)} aria-invalid={Boolean(errors.end_at)} /><FieldError message={errors.end_at} /></label>
-        <label>TA 到场时间（可选）<input type="datetime-local" step="900" value={value.ta_arrival_at} onChange={(event) => update('ta_arrival_at', event.target.value)} aria-invalid={Boolean(errors.ta_arrival_at)} /><FieldError message={errors.ta_arrival_at} /></label>
-        <label>教学周覆盖值（可选）<input type="number" min="1" step="1" value={value.week_number_override} onChange={(event) => update('week_number_override', event.target.value)} placeholder="自动计算" aria-invalid={Boolean(errors.week_number_override)} /><FieldError message={errors.week_number_override} /></label>
+        <label>Start time (Hong Kong)<input type="datetime-local" step="900" value={value.start_at} onChange={(event) => update('start_at', event.target.value)} aria-invalid={Boolean(errors.start_at)} /><FieldError message={errors.start_at} /></label>
+        <label>End time (Hong Kong)<input type="datetime-local" step="900" value={value.end_at} onChange={(event) => update('end_at', event.target.value)} aria-invalid={Boolean(errors.end_at)} /><FieldError message={errors.end_at} /></label>
+        <label>TA arrival time (optional)<input type="datetime-local" step="900" value={value.ta_arrival_at} onChange={(event) => update('ta_arrival_at', event.target.value)} aria-invalid={Boolean(errors.ta_arrival_at)} /><FieldError message={errors.ta_arrival_at} /></label>
+        <label>Teaching week override (optional)<input type="number" min="1" step="1" value={value.week_number_override} onChange={(event) => update('week_number_override', event.target.value)} placeholder="Automatic" aria-invalid={Boolean(errors.week_number_override)} /><FieldError message={errors.week_number_override} /></label>
       </div>
       <div className="form-grid">
-        <label>场地<input value={value.venue} onChange={(event) => update('venue', event.target.value)} placeholder="例如：Room 302" aria-invalid={Boolean(errors.venue)} /><FieldError message={errors.venue} /></label>
-        <label>线上链接（可选）<input type="url" value={value.online_url} onChange={(event) => update('online_url', event.target.value)} placeholder="https://..." aria-invalid={Boolean(errors.online_url)} /><FieldError message={errors.online_url} /></label>
+        <label>Venue<input value={value.venue} onChange={(event) => update('venue', event.target.value)} placeholder="e.g. Room 302" aria-invalid={Boolean(errors.venue)} /><FieldError message={errors.venue} /></label>
+        <label>Online meeting link (optional)<input type="url" value={value.online_url} onChange={(event) => update('online_url', event.target.value)} placeholder="https://..." aria-invalid={Boolean(errors.online_url)} /><FieldError message={errors.online_url} /></label>
       </div>
-      {value.status === 'Cancelled' && <label>取消原因<textarea rows={2} value={value.cancel_reason} onChange={(event) => update('cancel_reason', event.target.value)} aria-invalid={Boolean(errors.cancel_reason)} /><FieldError message={errors.cancel_reason} /></label>}
-      {session && <label>变更说明<span className="field-hint">只有修改时间、场地或状态时必填；主题、链接和周次调整不会触发最近变更。</span><textarea rows={2} value={value.change_note} onChange={(event) => update('change_note', event.target.value)} placeholder="例如：老师将活动移到 Room 405" aria-invalid={Boolean(errors.change_note)} /><FieldError message={errors.change_note} /></label>}
-      <div className="form-actions"><button type="button" className="button" onClick={onCancel}>取消</button><button type="submit" className="button button--primary">保存活动</button></div>
+      {value.status === 'Cancelled' && <label>Reason for cancellation<textarea rows={2} value={value.cancel_reason} onChange={(event) => update('cancel_reason', event.target.value)} aria-invalid={Boolean(errors.cancel_reason)} /><FieldError message={errors.cancel_reason} /></label>}
+      {session && <label>Reason for change<span className="field-hint">Required only for changes to the time, venue or status. Editing the title, link or week does not count as a recent change.</span><textarea rows={2} value={value.change_note} onChange={(event) => update('change_note', event.target.value)} placeholder="e.g. The instructor moved the session to Room 405" aria-invalid={Boolean(errors.change_note)} /><FieldError message={errors.change_note} /></label>}
+      <div className="form-actions"><button type="button" className="button" onClick={onCancel}>Cancel</button><button type="submit" className="button button--primary">Save session</button></div>
     </form>
   )
 }

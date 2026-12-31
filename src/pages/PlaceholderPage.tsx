@@ -11,7 +11,7 @@ export function PlaceholderPage({ eyebrow, title, description, nextRound }: Plac
   return (
     <section className="page-section">
       <div className="page-heading"><div><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p className="page-description">{description}</p></div></div>
-      <EmptyState title="这一轮先把基础搭好" description={`本页面将在${nextRound}实现业务能力。当前已接入统一路由、空状态和错误边界。`} />
+      <EmptyState title="Page in progress" description={`This page is planned for ${nextRound}.`} />
     </section>
   )
 }

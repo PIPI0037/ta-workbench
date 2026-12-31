@@ -20,7 +20,7 @@ export async function saveTeacher(input: unknown, id?: string): Promise<Teacher>
 
 export async function setTeacherActive(id: string, is_active: boolean): Promise<Teacher> {
   const teacher = await db.teachers.get(id)
-  if (!teacher) throw new Error('找不到要更新的教师')
+  if (!teacher) throw new Error('Could not find the instructor to update.')
   const updated = { ...teacher, is_active, updated_at: nowIso() }
   const data = teacherSchema.parse({
     name: updated.name,

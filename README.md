@@ -4,17 +4,17 @@ I built TA Workbench to coordinate teaching across courses. When a workshop move
 
 **[Download the offline application](https://github.com/PIPI0037/ta-workbench/raw/refs/heads/main/TA-Workbench.html)** · [Browse the source](./src) · [See the browser tests](./e2e)
 
-Open the downloaded HTML file in Chrome. The full application runs locally without an account, installation or server. The interface is primarily in Chinese. **New workspaces start empty.** The screenshots show a fictional drawing course created in an isolated browser test.
+Open the downloaded HTML file in Chrome. The full application runs locally without an account, installation or server. **New workspaces start empty.** The screenshots show a fictional drawing course created in an isolated browser test.
 
 ![Weekly dashboard with dated tasks and classes in a single timeline](./docs/dashboard.jpg)
 
 ## Set up your first teaching week
 
-1. Open **设置** (Settings) → **新建学期** (New semester). Enter a name and dates, select **设为当前学期** (Set as current) and save. You can add teaching staff here too.
-2. Open **课程** (Courses) → **新建课程** (New course). Enter the course code and name. Open the saved course to assign staff and roles.
-3. In **日程** (Schedule), select a day to add a class or workshop. Switch between week, month and list views to check dates and times.
-4. Use **任务** (Tasks) to record a deadline and next action. Add a progress entry when you send a request. Set the status to **Waiting** and record who owes a reply.
-5. Under **资源** (Resources), link materials to a course, session or task. Mark missing items for follow-up. Return to **工作台** (Dashboard) to review the week.
+1. Open **Settings** → **New semester**. Enter a name and dates, select **Set as current semester** and save. You can add teaching staff here too.
+2. Open **Courses** → **New course**. Enter the course code and name. Open the saved course to assign staff and roles.
+3. In **Schedule**, select a day to add a class or workshop. Switch between week, month and list views to check dates and times.
+4. Use **Tasks** to record a deadline and next action. Add a progress entry when you send a request. Set the status to **Waiting** and record who owes a reply.
+5. Under **Resources**, link materials to a course, session or task. Mark missing items for follow-up. Return to **Dashboard** to review the week.
 
 ![Weekly calendar with four fictional teaching sessions and course filters](./docs/calendar.jpg)
 
@@ -31,7 +31,7 @@ I designed the workflow and built the application with AI coding assistance. The
 - [Zod schemas](./src/schemas.ts) validate records. [Backup and restore](./src/lib/backup.ts) checks relationships and replaces data in a transaction. The settings screen previews record counts and initiates a download of the current data before a confirmed restore.
 - [Six CSV exports](./src/lib/csv.ts) cover semesters, courses, sessions, tasks, progress updates and resources. Resource URLs marked sensitive are redacted in CSV. Full JSON backups include all fields.
 
-**Keep your backups private.** Data stays in the current browser profile. There is no cloud sync. Export a JSON backup in **设置** before moving the file, changing browsers or clearing site data. Confirm that the download completed before replacing records.
+**Keep your backups private.** Data stays in the current browser profile. There is no cloud sync. Export a JSON backup in **Settings** before moving the file, changing browsers or clearing site data. Confirm that the download completed before replacing records.
 
 ## Run from source
 

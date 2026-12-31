@@ -25,7 +25,7 @@ export async function saveSemester(input: unknown, id?: string): Promise<Semeste
   const existing = id ? await db.semesters.get(id) : undefined
 
   if (existing?.status === 'Archived') {
-    throw new Error('Archived 学期为只读状态，请先恢复后再编辑')
+    throw new Error('Archived semesters are read-only. Restore the semester before editing.')
   }
 
   const timestamp = nowIso()
@@ -53,8 +53,8 @@ export async function saveSemester(input: unknown, id?: string): Promise<Semeste
 
 export async function setCurrentSemester(id: string): Promise<Semester> {
   const target = await db.semesters.get(id)
-  if (!target) throw new Error('找不到要切换的学期')
-  if (target.status === 'Archived') throw new Error('Archived 学期不能设为当前学期')
+  if (!target) throw new Error('Could not find the selected semester.')
+  if (target.status === 'Archived') throw new Error('An archived semester cannot be set as current.')
 
   const timestamp = nowIso()
   const updatedTarget = { ...target, is_current: true, updated_at: timestamp }
@@ -80,7 +80,7 @@ export async function setCurrentSemester(id: string): Promise<Semester> {
 
 export async function restoreSemester(id: string): Promise<Semester> {
   const target = await db.semesters.get(id)
-  if (!target) throw new Error('找不到要恢复的学期')
+  if (!target) throw new Error('Could not find the semester to restore.')
   if (target.status !== 'Archived') return target
   const restored = { ...target, status: 'Planning' as const, is_current: false, updated_at: nowIso() }
   semesterSchema.parse({
@@ -97,16 +97,16 @@ export async function restoreSemester(id: string): Promise<Semester> {
 
 export async function archiveSemester(id: string, replacementId?: string, allowNoCurrent = false): Promise<Semester> {
   const target = await db.semesters.get(id)
-  if (!target) throw new Error('找不到要归档的学期')
+  if (!target) throw new Error('Could not find the semester to archive.')
 
   if (target.is_current && !replacementId && !allowNoCurrent) {
-    throw new Error('归档当前学期前，请选择其他当前学期或明确允许暂时没有当前学期')
+    throw new Error('Before archiving, choose a different semester or confirm that you want to leave the current semester unset.')
   }
-  if (replacementId === id) throw new Error('替代当前学期不能与被归档学期相同')
+  if (replacementId === id) throw new Error('Select a different semester to replace the one you are archiving.')
 
   const replacement = replacementId ? await db.semesters.get(replacementId) : undefined
   if (replacementId && (!replacement || replacement.status === 'Archived')) {
-    throw new Error('替代当前学期不存在或已经归档')
+    throw new Error('The replacement semester is missing or archived.')
   }
 
   const timestamp = nowIso()

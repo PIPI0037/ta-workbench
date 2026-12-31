@@ -86,7 +86,7 @@ describe('dashboard selectors', () => {
   })
 
   it('handles the target dashboard volume without a long synchronous calculation', () => {
-    const tasks = Array.from({ length: 5000 }, (_, index) => task(`task-${index}`, { status: index % 3 === 0 ? 'Inbox' : 'Not Started', next_action: index % 3 === 0 ? undefined : '继续处理' }))
+    const tasks = Array.from({ length: 5000 }, (_, index) => task(`task-${index}`, { status: index % 3 === 0 ? 'Inbox' : 'Not Started', next_action: index % 3 === 0 ? undefined : 'Continue work' }))
     const sessions = Array.from({ length: 1000 }, (_, index) => session(`session-${index}`, { start_at: `2026-08-${String((index % 7) + 17).padStart(2, '0')}T05:00:00.000Z`, venue: 'Room 1' }))
     const start = performance.now()
     const result = selectDashboardData(tasks, sessions, now)

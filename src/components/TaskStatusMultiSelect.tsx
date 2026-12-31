@@ -12,7 +12,7 @@ export function TaskStatusMultiSelect({
 }) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
-  const summary = value.length === 0 ? '全部状态' : value.length === 1 ? value[0] : `已选 ${value.length} 项`
+  const summary = value.length === 0 ? 'All statuses' : value.length === 1 ? value[0] : `${value.length} selected`
 
   useEffect(() => {
     function closeOnOutsideClick(event: PointerEvent) {
@@ -33,12 +33,12 @@ export function TaskStatusMultiSelect({
 
   return (
     <div className="toolbar-field multi-select" ref={containerRef}>
-      <span className="multi-select__label">状态</span>
-      <button className="multi-select__trigger" type="button" aria-haspopup="true" aria-expanded={open} aria-label={`状态：${summary}`} onClick={() => setOpen((current) => !current)}>
+      <span className="multi-select__label">Status</span>
+      <button className="multi-select__trigger" type="button" aria-haspopup="true" aria-expanded={open} aria-label={`Status · ${summary}`} onClick={() => setOpen((current) => !current)}>
         <span>{summary}</span><span className="multi-select__chevron" aria-hidden="true" />
       </button>
-      {open && <div className="multi-select__menu" role="group" aria-label="状态筛选">
-        <label className="multi-select__option multi-select__option--all"><input type="checkbox" checked={value.length === 0} onChange={clearStatuses} />全部状态</label>
+      {open && <div className="multi-select__menu" role="group" aria-label="Filter by status">
+        <label className="multi-select__option multi-select__option--all"><input type="checkbox" checked={value.length === 0} onChange={clearStatuses} />All statuses</label>
         {statuses.map((status) => <label className="multi-select__option" key={status}><input type="checkbox" checked={value.includes(status)} onChange={() => toggleStatus(status)} />{status}</label>)}
       </div>}
     </div>

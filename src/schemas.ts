@@ -5,25 +5,25 @@ const isoDate = z.string().datetime({ offset: true })
 const optionalIsoDate = isoDate.optional()
 
 export const semesterSchema = z.object({
-  name: z.string().trim().min(1, '请输入学期名称'),
-  start_date: z.string().min(1, '请选择开始日期'),
-  end_date: z.string().min(1, '请选择结束日期'),
+  name: z.string().trim().min(1, 'Enter a semester name.'),
+  start_date: z.string().min(1, 'Select a start date.'),
+  end_date: z.string().min(1, 'Select an end date.'),
   teaching_start_date: z.string().optional(),
   status: z.enum(['Planning', 'Active', 'Archived']),
   is_current: z.boolean(),
   notes: z.string().optional(),
 }).superRefine((value, ctx) => {
   if (value.end_date < value.start_date) {
-    ctx.addIssue({ code: 'custom', path: ['end_date'], message: '结束日期不能早于开始日期' })
+    ctx.addIssue({ code: 'custom', path: ['end_date'], message: 'The end date cannot be earlier than the start date.' })
   }
   if (value.status === 'Archived' && value.is_current) {
-    ctx.addIssue({ code: 'custom', path: ['is_current'], message: 'Archived 学期不能设为当前学期' })
+    ctx.addIssue({ code: 'custom', path: ['is_current'], message: 'An archived semester cannot be set as current.' })
   }
 })
 
 export const teacherSchema = z.object({
-  name: z.string().trim().min(1, '请输入教师姓名'),
-  email: z.union([z.literal(''), z.string().email('邮箱格式不正确')]).optional(),
+  name: z.string().trim().min(1, 'Enter the instructor’s name.'),
+  email: z.union([z.literal(''), z.string().email('Enter a valid email address.')]).optional(),
   is_active: z.boolean(),
   notes: z.string().optional(),
 })
@@ -35,7 +35,7 @@ export const urlSchema = z.string().refine((value) => {
   } catch {
     return false
   }
-}, '仅支持 http、https 或 mailto 链接')
+}, 'Use an HTTP, HTTPS or mailto link.')
 
 export const httpUrlSchema = z.string().refine((value) => {
   try {
@@ -44,14 +44,14 @@ export const httpUrlSchema = z.string().refine((value) => {
   } catch {
     return false
   }
-}, '仅支持 http 或 https 链接')
+}, 'Use an HTTP or HTTPS link.')
 
 const optionalHttpDateTime = z.string().datetime({ offset: true }).optional()
 
 export const sessionSchema = z.object({
-  course_id: z.string().trim().min(1, '请选择所属课程'),
-  topic: z.string().trim().min(1, '请输入活动主题'),
-  activity_type: z.string().trim().min(1, '请选择活动类型'),
+  course_id: z.string().trim().min(1, 'Select a course.'),
+  topic: z.string().trim().min(1, 'Enter a session title.'),
+  activity_type: z.string().trim().min(1, 'Select a session type.'),
   status: z.enum(['Tentative', 'Confirmed', 'Completed', 'Cancelled']),
   start_at: optionalHttpDateTime,
   end_at: optionalHttpDateTime,
@@ -63,31 +63,31 @@ export const sessionSchema = z.object({
   cancel_reason: z.string().optional(),
 }).superRefine((value, ctx) => {
   if (value.status === 'Confirmed' && !value.start_at) {
-    ctx.addIssue({ code: 'custom', path: ['start_at'], message: 'Confirmed 活动必须填写开始时间' })
+    ctx.addIssue({ code: 'custom', path: ['start_at'], message: 'Confirmed sessions need a start time.' })
   }
   if (value.status === 'Confirmed' && !value.venue?.trim() && !value.online_url) {
-    ctx.addIssue({ code: 'custom', path: ['venue'], message: 'Confirmed 活动至少需要填写场地或线上链接' })
+    ctx.addIssue({ code: 'custom', path: ['venue'], message: 'Confirmed sessions need a venue or meeting link.' })
   }
   if (value.end_at && !value.start_at) {
-    ctx.addIssue({ code: 'custom', path: ['start_at'], message: '填写结束时间时必须同时填写开始时间' })
+    ctx.addIssue({ code: 'custom', path: ['start_at'], message: 'Enter a start time before adding an end time.' })
   }
   if (value.start_at && value.end_at && value.end_at <= value.start_at) {
-    ctx.addIssue({ code: 'custom', path: ['end_at'], message: '结束时间必须晚于开始时间' })
+    ctx.addIssue({ code: 'custom', path: ['end_at'], message: 'The end time must be later than the start time.' })
   }
   if (value.ta_arrival_at && (!value.start_at || value.ta_arrival_at > value.start_at)) {
-    ctx.addIssue({ code: 'custom', path: ['ta_arrival_at'], message: 'TA 到场时间不能晚于开始时间' })
+    ctx.addIssue({ code: 'custom', path: ['ta_arrival_at'], message: 'TA arrival must be at or before the start time.' })
   }
   if (value.status === 'Cancelled' && !value.cancel_reason?.trim()) {
-    ctx.addIssue({ code: 'custom', path: ['cancel_reason'], message: '取消活动需要填写原因' })
+    ctx.addIssue({ code: 'custom', path: ['cancel_reason'], message: 'Enter a reason to cancel a session.' })
   }
 })
 
 const optionalHttpUrl = z.union([z.literal(''), httpUrlSchema]).optional()
 
 export const courseSchema = z.object({
-  semester_id: z.string().trim().min(1, '请选择所属学期'),
-  code: z.string().trim().min(1, '请输入课程代码'),
-  name: z.string().trim().min(1, '请输入课程名称'),
+  semester_id: z.string().trim().min(1, 'Select a semester.'),
+  code: z.string().trim().min(1, 'Enter a course code.'),
+  name: z.string().trim().min(1, 'Enter a course name.'),
   category: z.enum(['Course', 'Field Trip']).optional(),
   status: z.enum(['Planning', 'Active', 'Completed', 'Archived']),
   onedrive_url: optionalHttpUrl,
@@ -100,19 +100,19 @@ export const courseSchema = z.object({
 })
 
 export const courseTeacherSchema = z.object({
-  course_id: z.string().trim().min(1, '缺少课程'),
-  teacher_id: z.string().trim().min(1, '请选择教师'),
+  course_id: z.string().trim().min(1, 'Course required.'),
+  teacher_id: z.string().trim().min(1, 'Select an instructor.'),
   course_role: z.enum(['Coordinator', 'Teacher', 'Tutor', 'Other']),
 })
 
 const optionalResourceDateTime = z.string().datetime({ offset: true }).optional()
 
 export const resourceSchema = z.object({
-  semester_id: z.string().trim().min(1, '请选择所属学期'),
+  semester_id: z.string().trim().min(1, 'Select a semester.'),
   course_id: z.string().trim().optional(),
   session_id: z.string().trim().optional(),
   task_id: z.string().trim().optional(),
-  name: z.string().trim().min(1, '请输入资源名称'),
+  name: z.string().trim().min(1, 'Enter a resource name.'),
   resource_type: z.enum(['OneDrive', 'Moodle', 'Website', 'Document', 'Other']),
   status: z.enum(['Ready', 'Needs Update', 'Broken', 'Missing', 'Archived']),
   url: z.union([z.literal(''), urlSchema]).optional(),
@@ -122,7 +122,7 @@ export const resourceSchema = z.object({
   notes: z.string().optional(),
 }).superRefine((value, ctx) => {
   if (value.status !== 'Missing' && !value.url) {
-    ctx.addIssue({ code: 'custom', path: ['url'], message: '该状态必须填写正式来源链接' })
+    ctx.addIssue({ code: 'custom', path: ['url'], message: 'Source URL is required for this status.' })
   }
 })
 
@@ -131,11 +131,11 @@ export const taskStatusSchema = z.enum(['Inbox', 'Not Started', 'In Progress', '
 const optionalTaskDateTime = z.string().datetime({ offset: true }).optional()
 
 export const taskSchema = z.object({
-  semester_id: z.string().trim().min(1, '请选择所属学期'),
+  semester_id: z.string().trim().min(1, 'Select a semester.'),
   course_id: z.string().trim().optional(),
   session_id: z.string().trim().optional(),
   teacher_id: z.string().trim().optional(),
-  title: z.string().trim().min(1, '请输入任务名称'),
+  title: z.string().trim().min(1, 'Enter a task name.'),
   category: z.enum(['Admin', 'General Admin', 'Course Preparation', 'Website', 'Yearbook', 'Workshop', 'Field Trip', 'Other']),
   status: taskStatusSchema,
   priority: z.enum(['High', 'Medium', 'Low']),
@@ -150,10 +150,10 @@ export const taskSchema = z.object({
   cancel_reason: z.string().optional(),
 }).superRefine((value, ctx) => {
   const required: Array<[TaskStatus, 'next_action' | 'current_progress' | 'waiting_for' | 'cancel_reason', string]> = [
-    ['Not Started', 'next_action', '进入 Not Started 需要填写下一步'],
-    ['In Progress', 'current_progress', '进入 In Progress 需要填写当前进展'],
-    ['Waiting', 'waiting_for', '进入 Waiting 需要填写等待对象'],
-    ['Cancelled', 'cancel_reason', '取消任务需要填写原因'],
+    ['Not Started', 'next_action', 'Next action is required for Not Started tasks.'],
+    ['In Progress', 'current_progress', 'Current progress is required for In Progress tasks.'],
+    ['Waiting', 'waiting_for', 'Waiting for a reply? Enter the person or team you need to hear from.'],
+    ['Cancelled', 'cancel_reason', 'Enter a reason to cancel the task.'],
   ]
   for (const [status, field, message] of required) {
     if (value.status === status && !value[field]?.trim()) {
@@ -163,9 +163,9 @@ export const taskSchema = z.object({
 })
 
 export const taskUpdateSchema = z.object({
-  task_id: z.string().trim().min(1, '缺少任务'),
+  task_id: z.string().trim().min(1, 'Task required.'),
   update_type: z.enum(['Progress', 'Status Change', 'Note']),
-  body: z.string().trim().min(1, '进展内容不能为空'),
+  body: z.string().trim().min(1, 'Enter a progress note.'),
   status_after: taskStatusSchema.optional(),
   next_action_after: z.string().optional(),
 })
@@ -178,10 +178,10 @@ export const taskTransitionSchema = z.object({
   cancel_reason: z.string().optional(),
 }).superRefine((value, ctx) => {
   const required: Array<[TaskStatus, keyof typeof value, string]> = [
-    ['Not Started', 'next_action', '进入 Not Started 需要填写下一步'],
-    ['In Progress', 'current_progress', '进入 In Progress 需要填写当前进展'],
-    ['Waiting', 'waiting_for', '进入 Waiting 需要填写等待对象'],
-    ['Cancelled', 'cancel_reason', '取消任务需要填写原因'],
+    ['Not Started', 'next_action', 'Next action is required for Not Started tasks.'],
+    ['In Progress', 'current_progress', 'Current progress is required for In Progress tasks.'],
+    ['Waiting', 'waiting_for', 'Waiting for a reply? Enter the person or team you need to hear from.'],
+    ['Cancelled', 'cancel_reason', 'Enter a reason to cancel the task.'],
   ]
   for (const [status, field, message] of required) {
     if (value.status === status && !value[field]?.trim()) {

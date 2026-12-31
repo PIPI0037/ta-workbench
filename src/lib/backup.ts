@@ -26,9 +26,9 @@ export interface BackupSummary {
 }
 
 const baseEntitySchema = z.object({
-  id: z.string().trim().min(1, '记录缺少 id'),
-  created_at: z.string().min(1, '记录缺少 created_at'),
-  updated_at: z.string().min(1, '记录缺少 updated_at'),
+  id: z.string().trim().min(1, 'Record is missing an ID.'),
+  created_at: z.string().min(1, 'Record is missing created_at.'),
+  updated_at: z.string().min(1, 'Record is missing updated_at.'),
 }).passthrough()
 
 const backupEnvelopeSchema = z.object({
@@ -93,59 +93,59 @@ function validateRelations(payload: BackupPayload): void {
   const tasks = new Map(payload.tasks.map((item) => [item.id, item]))
   const seenIds = new Set<string>()
   for (const item of [...payload.semesters, ...payload.teachers, ...payload.courses, ...payload.course_teachers, ...payload.sessions, ...payload.tasks, ...payload.task_updates, ...payload.resources]) {
-    assert(!seenIds.has(item.id), `发现重复 ID：${item.id}`)
+    assert(!seenIds.has(item.id), `Duplicate ID ${item.id}`)
     seenIds.add(item.id)
   }
 
   const currentSemesters = payload.semesters.filter((semester) => semester.is_current)
-  assert(currentSemesters.length <= 1, '备份中最多只能有一个当前学期')
-  for (const course of payload.courses) assert(semesters.has(course.semester_id), `Course ${course.id} 引用了不存在的 Semester`)
+  assert(currentSemesters.length <= 1, 'Only one semester can be current in a backup.')
+  for (const course of payload.courses) assert(semesters.has(course.semester_id), `Course ${course.id} refers to a semester that does not exist.`)
   const courseTeacherKeys = new Set<string>()
   for (const relation of payload.course_teachers) {
-    assert(courses.has(relation.course_id), `CourseTeacher ${relation.id} 引用了不存在的 Course`)
-    assert(teachers.has(relation.teacher_id), `CourseTeacher ${relation.id} 引用了不存在的 Teacher`)
+    assert(courses.has(relation.course_id), `CourseTeacher ${relation.id} refers to a course that does not exist.`)
+    assert(teachers.has(relation.teacher_id), `CourseTeacher ${relation.id} refers to an instructor who does not exist.`)
     const key = `${relation.course_id}:${relation.teacher_id}:${relation.course_role}`
-    assert(!courseTeacherKeys.has(key), `CourseTeacher 存在重复关系：${key}`)
+    assert(!courseTeacherKeys.has(key), `Duplicate teaching assignment ${key}`)
     courseTeacherKeys.add(key)
   }
-  for (const session of payload.sessions) assert(courses.has(session.course_id), `Session ${session.id} 引用了不存在的 Course`)
+  for (const session of payload.sessions) assert(courses.has(session.course_id), `Session ${session.id} refers to a course that does not exist.`)
   for (const task of payload.tasks) {
     const semester = semesters.get(task.semester_id)
-    assert(semester, `Task ${task.id} 引用了不存在的 Semester`)
+    assert(semester, `Task ${task.id} refers to a semester that does not exist.`)
     if (task.course_id) {
       const course = courses.get(task.course_id)
-      assert(course, `Task ${task.id} 引用了不存在的 Course`)
-      assert(course.semester_id === task.semester_id, `Task ${task.id} 的 Course 与 Semester 不一致`)
+      assert(course, `Task ${task.id} refers to a course that does not exist.`)
+      assert(course.semester_id === task.semester_id, `Task ${task.id} has a course and semester that do not match.`)
     }
     if (task.session_id) {
       const session = sessions.get(task.session_id)
-      assert(session, `Task ${task.id} 引用了不存在的 Session`)
-      assert(task.course_id === session.course_id, `Task ${task.id} 的 Session 与 Course 不一致`)
-      assert(task.semester_id === courses.get(session.course_id)?.semester_id, `Task ${task.id} 的 Session 与 Semester 不一致`)
+      assert(session, `Task ${task.id} refers to a session that does not exist.`)
+      assert(task.course_id === session.course_id, `Task ${task.id} has a session and course that do not match.`)
+      assert(task.semester_id === courses.get(session.course_id)?.semester_id, `Task ${task.id} has a session and semester that do not match.`)
     }
-    if (task.teacher_id) assert(teachers.has(task.teacher_id), `Task ${task.id} 引用了不存在的 Teacher`)
+    if (task.teacher_id) assert(teachers.has(task.teacher_id), `Task ${task.id} refers to an instructor who does not exist.`)
   }
-  for (const update of payload.task_updates) assert(tasks.has(update.task_id), `TaskUpdate ${update.id} 引用了不存在的 Task`)
+  for (const update of payload.task_updates) assert(tasks.has(update.task_id), `TaskUpdate ${update.id} refers to a task that does not exist.`)
   for (const resource of payload.resources) {
     const semester = semesters.get(resource.semester_id)
-    assert(semester, `Resource ${resource.id} 引用了不存在的 Semester`)
+    assert(semester, `Resource ${resource.id} refers to a semester that does not exist.`)
     if (resource.course_id) {
       const course = courses.get(resource.course_id)
-      assert(course, `Resource ${resource.id} 引用了不存在的 Course`)
-      assert(course.semester_id === resource.semester_id, `Resource ${resource.id} 的 Course 与 Semester 不一致`)
+      assert(course, `Resource ${resource.id} refers to a course that does not exist.`)
+      assert(course.semester_id === resource.semester_id, `Resource ${resource.id} has a course and semester that do not match.`)
     }
     if (resource.session_id) {
       const session = sessions.get(resource.session_id)
-      assert(session, `Resource ${resource.id} 引用了不存在的 Session`)
-      assert(resource.course_id === session.course_id, `Resource ${resource.id} 的 Session 与 Course 不一致`)
-      assert(courses.get(session.course_id)?.semester_id === resource.semester_id, `Resource ${resource.id} 的 Session 与 Semester 不一致`)
+      assert(session, `Resource ${resource.id} refers to a session that does not exist.`)
+      assert(resource.course_id === session.course_id, `Resource ${resource.id} has a session and course that do not match.`)
+      assert(courses.get(session.course_id)?.semester_id === resource.semester_id, `Resource ${resource.id} has a session and semester that do not match.`)
     }
     if (resource.task_id) {
       const task = tasks.get(resource.task_id)
-      assert(task, `Resource ${resource.id} 引用了不存在的 Task`)
-      assert(task.semester_id === resource.semester_id, `Resource ${resource.id} 的 Task 与 Semester 不一致`)
-      if (task.course_id) assert(resource.course_id === task.course_id, `Resource ${resource.id} 的 Task 与 Course 不一致`)
-      if (task.session_id && resource.session_id) assert(task.session_id === resource.session_id, `Resource ${resource.id} 的 Task 与 Session 不一致`)
+      assert(task, `Resource ${resource.id} refers to a task that does not exist.`)
+      assert(task.semester_id === resource.semester_id, `Resource ${resource.id} has a task and semester that do not match.`)
+      if (task.course_id) assert(resource.course_id === task.course_id, `Resource ${resource.id} has a task and course that do not match.`)
+      if (task.session_id && resource.session_id) assert(task.session_id === resource.session_id, `Resource ${resource.id} has a task and session that do not match.`)
     }
   }
 }
@@ -221,7 +221,7 @@ export function parseBackupText(text: string): BackupPayload {
   try {
     parsed = JSON.parse(text) as unknown
   } catch {
-    throw new Error('备份文件不是有效的 JSON')
+    throw new Error('The backup file is not valid JSON.')
   }
   return validateBackup(parsed)
 }

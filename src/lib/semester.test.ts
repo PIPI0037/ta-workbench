@@ -21,8 +21,8 @@ describe('semester persistence rules', () => {
   })
 
   it('keeps exactly one current semester when switching context', async () => {
-    const first = await saveSemester(semester('2026 秋季', true))
-    const second = await saveSemester(semester('2027 春季'))
+    const first = await saveSemester(semester('Autumn 2026', true))
+    const second = await saveSemester(semester('Spring 2027'))
 
     await setCurrentSemester(second.id)
     const records = await db.semesters.toArray()
@@ -34,7 +34,7 @@ describe('semester persistence rules', () => {
     const current = await saveSemester(semester('Current', true))
     const next = await saveSemester(semester('Next'))
 
-    await expect(archiveSemester(current.id)).rejects.toThrow('请选择其他当前学期')
+    await expect(archiveSemester(current.id)).rejects.toThrow('choose a different semester')
     await archiveSemester(current.id, next.id)
 
     expect((await db.semesters.get(current.id))?.status).toBe('Archived')
@@ -45,7 +45,7 @@ describe('semester persistence rules', () => {
     const current = await saveSemester(semester('Current', true))
     await archiveSemester(current.id, undefined, true)
 
-    await expect(saveSemester({ ...semester('Changed'), is_current: false }, current.id)).rejects.toThrow('只读状态')
+    await expect(saveSemester({ ...semester('Changed'), is_current: false }, current.id)).rejects.toThrow('read-only')
     const restored = await restoreSemester(current.id)
     expect(restored.status).toBe('Planning')
     expect(restored.is_current).toBe(false)

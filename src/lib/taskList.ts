@@ -6,11 +6,11 @@ export const taskStatuses: TaskStatus[] = ['Inbox', 'Not Started', 'In Progress'
 export type TaskListSort = 'due-asc' | 'due-desc' | 'priority-desc' | 'updated-desc' | 'title-asc'
 
 export const taskSortOptions: Array<{ value: TaskListSort; label: string }> = [
-  { value: 'due-asc', label: '截止时间（近到远）' },
-  { value: 'due-desc', label: '截止时间（远到近）' },
-  { value: 'priority-desc', label: '优先级（高到低）' },
-  { value: 'updated-desc', label: '最近更新' },
-  { value: 'title-asc', label: '任务名称（A–Z）' },
+  { value: 'due-asc', label: 'Earliest due date' },
+  { value: 'due-desc', label: 'Latest due date' },
+  { value: 'priority-desc', label: 'Priority (high first)' },
+  { value: 'updated-desc', label: 'Recently updated' },
+  { value: 'title-asc', label: 'Task name (A–Z)' },
 ]
 
 const priorityRank: Record<TaskPriority, number> = { High: 0, Medium: 1, Low: 2 }

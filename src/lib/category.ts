@@ -12,7 +12,7 @@ export function normaliseTaskCategory(category: TaskCategory | string): Canonica
 }
 
 export function taskCategoryLabel(category: TaskCategory | string): string {
-  return normaliseTaskCategory(category) === 'Course Preparation' ? 'Course Preparation · 课程准备（course oriented）' : 'General Admin · 综合行政（无关课程）'
+  return normaliseTaskCategory(category) === 'Course Preparation' ? 'Course Preparation' : 'General Admin'
 }
 
 export function taskCategoryMatches(category: TaskCategory, filter: TaskCategory): boolean {

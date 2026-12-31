@@ -37,11 +37,11 @@ function sessionRecordInput(session: Session) {
 
 async function assertEditableCourse(courseId: string): Promise<Course> {
   const course = await db.courses.get(courseId)
-  if (!course) throw new Error('所属课程不存在')
+  if (!course) throw new Error('The course does not exist.')
   const semester = await db.semesters.get(course.semester_id)
-  if (!semester) throw new Error('所属学期不存在')
-  if (semester.status === 'Archived') throw new Error('Archived 学期中的活动为只读状态，请先恢复学期')
-  if (course.status === 'Archived') throw new Error('Archived 课程中的活动为只读状态，请先恢复课程')
+  if (!semester) throw new Error('The semester does not exist.')
+  if (semester.status === 'Archived') throw new Error('Sessions in archived semesters are read-only. Restore the semester first.')
+  if (course.status === 'Archived') throw new Error('Sessions in archived courses are read-only. Restore the course first.')
   return course
 }
 
@@ -58,7 +58,7 @@ export async function saveSession(input: unknown, id?: string): Promise<Session>
     existing.status !== data.status
   ))
   if (relevantChange && !data.change_note?.trim()) {
-    throw new Error('修改时间、场地或状态时必须填写变更说明')
+    throw new Error('Reason for change is required when you edit the time, venue or status.')
   }
 
   const session: Session = {
@@ -91,7 +91,7 @@ export async function getSessionWithCourse(id: string): Promise<{ session: Sessi
 
 export async function deleteSession(id: string): Promise<void> {
   const session = await db.sessions.get(id)
-  if (!session) throw new Error('找不到要删除的活动')
+  if (!session) throw new Error('Could not find the session to delete.')
   await assertEditableCourse(session.course_id)
 
   const [taskCount, resourceCount] = await Promise.all([
@@ -99,7 +99,7 @@ export async function deleteSession(id: string): Promise<void> {
     db.resources.where('session_id').equals(id).count(),
   ])
   if (taskCount || resourceCount) {
-    throw new Error('该活动已关联任务或资源，请先解除关联后再删除')
+    throw new Error('Unlink the tasks and resources attached to this session before deleting it.')
   }
   await db.sessions.delete(id)
 }

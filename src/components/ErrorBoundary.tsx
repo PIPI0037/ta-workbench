@@ -18,10 +18,10 @@ export class ErrorBoundary extends Component<Props, State> {
     if (!this.state.hasError) return this.props.children
     return (
       <main className="error-page" role="alert">
-        <p className="eyebrow">发生错误</p>
-        <h1>工作台暂时无法显示</h1>
-        <p>请刷新页面重试。如果问题持续，请检查浏览器是否允许本站使用本地存储。</p>
-        <button className="button button--primary" onClick={() => window.location.reload()}>刷新页面</button>
+        <p className="eyebrow">Something went wrong</p>
+        <h1>Unable to display the workspace</h1>
+        <p>Reload the page. If the problem persists, check that your browser allows local storage for this site.</p>
+        <button className="button button--primary" onClick={() => window.location.reload()}>Reload page</button>
       </main>
     )
   }

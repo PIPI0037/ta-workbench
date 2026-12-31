@@ -25,26 +25,26 @@ async function resolveRelations(input: Pick<ResourceInput, 'semester_id' | 'cour
   const sessionId = input.session_id
   const taskId = input.task_id
   const semester = await db.semesters.get(semesterId)
-  if (!semester) throw new Error('所属学期不存在')
-  if (semester.status === 'Archived') throw new Error('Archived 学期中的资源为只读状态，请先恢复学期')
+  if (!semester) throw new Error('The semester does not exist.')
+  if (semester.status === 'Archived') throw new Error('Resources in archived semesters are read-only. Restore the semester first.')
 
   if (sessionId) {
     const session = await db.sessions.get(sessionId)
-    if (!session) throw new Error('所选 Session 不存在')
+    if (!session) throw new Error('The selected session does not exist.')
     const sessionCourse = await db.courses.get(session.course_id)
-    if (!sessionCourse) throw new Error('Session 所属课程不存在')
-    if (courseId && courseId !== session.course_id) throw new Error('Resource 的 Session 与 Course 不一致')
-    if (semesterId !== sessionCourse.semester_id) throw new Error('Resource 的 Session、Course 与 Semester 不一致')
+    if (!sessionCourse) throw new Error('The course for this session does not exist.')
+    if (courseId && courseId !== session.course_id) throw new Error('The resource and session do not match the same course.')
+    if (semesterId !== sessionCourse.semester_id) throw new Error('The session and course do not match the resource semester.')
     courseId = session.course_id
     semesterId = sessionCourse.semester_id
   }
 
   if (taskId) {
     const task = await db.tasks.get(taskId)
-    if (!task) throw new Error('所选 Task 不存在')
-    if (task.session_id && sessionId && task.session_id !== sessionId) throw new Error('Resource 的 Task 与 Session 不一致')
-    if (task.course_id && courseId && task.course_id !== courseId) throw new Error('Resource 的 Task 与 Course 不一致')
-    if (semesterId !== task.semester_id) throw new Error('Resource 的 Task 与 Semester 不一致')
+    if (!task) throw new Error('The selected task does not exist.')
+    if (task.session_id && sessionId && task.session_id !== sessionId) throw new Error('The task and session for this resource do not match.')
+    if (task.course_id && courseId && task.course_id !== courseId) throw new Error('The task and course for this resource do not match.')
+    if (semesterId !== task.semester_id) throw new Error('The task and semester for this resource do not match.')
     if (!courseId) courseId = task.course_id
     if (!sessionId) {
       // A Task may be a general task without a Session; keep the explicit Task relation.
@@ -53,9 +53,9 @@ async function resolveRelations(input: Pick<ResourceInput, 'semester_id' | 'cour
 
   if (courseId) {
     const course = await db.courses.get(courseId)
-    if (!course) throw new Error('所属课程不存在')
-    if (course.semester_id !== semesterId) throw new Error('Resource 的 Course 与 Semester 不一致')
-    if (course.status === 'Archived') throw new Error('Archived 课程中的资源为只读状态，请先恢复课程')
+    if (!course) throw new Error('The course does not exist.')
+    if (course.semester_id !== semesterId) throw new Error('The course and semester for this resource do not match.')
+    if (course.status === 'Archived') throw new Error('Resources in archived courses are read-only. Restore the course first.')
   }
   return { semesterId, courseId, sessionId, taskId }
 }
@@ -107,23 +107,23 @@ export async function saveResource(input: unknown, id?: string): Promise<Resourc
 }
 
 export function resourceDomain(url?: string): string {
-  if (!url) return '未登记来源'
+  if (!url) return 'No source link'
   try {
     const parsed = new URL(url)
     return parsed.hostname || parsed.protocol.replace(':', '')
   } catch {
-    return '无效来源'
+    return 'Invalid source'
   }
 }
 
 export function resourceDisplayUrl(resource: Pick<Resource, 'url' | 'is_sensitive'>): string {
-  if (!resource.url) return '未登记来源'
+  if (!resource.url) return 'No source link'
   if (resource.is_sensitive) return resourceDomain(resource.url)
   try {
     const parsed = new URL(resource.url)
     return `${parsed.hostname}${parsed.pathname === '/' ? '' : parsed.pathname}`
   } catch {
-    return '无效来源'
+    return 'Invalid source'
   }
 }
 

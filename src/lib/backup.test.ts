@@ -9,12 +9,12 @@ import { saveTask, saveProgress } from './task'
 import { saveTeacher } from './teacher'
 
 async function seed() {
-  const semester = await saveSemester({ name: '2026 秋季', start_date: '2026-09-01', end_date: '2027-01-31', status: 'Active', is_current: true })
+  const semester = await saveSemester({ name: 'Autumn 2026', start_date: '2026-09-01', end_date: '2027-01-31', status: 'Active', is_current: true })
   const teacher = await saveTeacher({ name: 'Ms. Lee', email: 'lee@example.com', is_active: true })
   const course = await saveCourse({ semester_id: semester.id, code: 'EDU101', name: 'Learning Design', status: 'Active' })
   const session = await saveSession({ course_id: course.id, topic: 'Week 3', activity_type: 'Workshop', status: 'Tentative' })
   const task = await saveTask({ semester_id: semester.id, course_id: course.id, session_id: session.id, teacher_id: teacher.id, title: 'Prepare handout', category: 'Admin', status: 'Inbox', priority: 'High' })
-  await saveProgress({ task_id: task.id, body: '已开始准备。', status_after: 'In Progress', current_progress_after: '已开始准备。' })
+  await saveProgress({ task_id: task.id, body: 'Preparation started.', status_after: 'In Progress', current_progress_after: 'Preparation started.' })
   await saveResource({ semester_id: semester.id, course_id: course.id, session_id: session.id, task_id: task.id, name: 'Official notes', resource_type: 'Website', status: 'Ready', url: 'https://example.com/notes', is_sensitive: false })
 }
 
@@ -47,12 +47,12 @@ describe('versioned database backup', () => {
 
     const dangling = structuredClone(original)
     dangling.courses[0].semester_id = 'missing-semester'
-    await expect(restoreDatabase(dangling)).rejects.toThrow('不存在')
+    await expect(restoreDatabase(dangling)).rejects.toThrow('does not exist')
     expect(await db.courses.toArray()).toEqual(original.courses)
 
     const duplicate = structuredClone(original)
     duplicate.teachers.push({ ...duplicate.teachers[0] })
-    await expect(restoreDatabase(duplicate)).rejects.toThrow('重复 ID')
+    await expect(restoreDatabase(duplicate)).rejects.toThrow('Duplicate ID')
     expect(await db.teachers.toArray()).toEqual(original.teachers)
   })
 

@@ -74,9 +74,9 @@ export function displayWeekNumber(override: number | undefined, teachingStartDat
 }
 
 export function formatDateTime(value: string | undefined): string {
-  if (!value) return '未设置'
-  if (isDateOnly(value)) return `${value}（时间未注明）`
-  return new Intl.DateTimeFormat('zh-CN', {
+  if (!value) return 'Not set'
+  if (isDateOnly(value)) return `${value} (time unspecified)`
+  return new Intl.DateTimeFormat('en-GB', {
     timeZone: APP_TIME_ZONE,
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -84,7 +84,7 @@ export function formatDateTime(value: string | undefined): string {
 }
 
 export function formatDate(value: string | undefined): string {
-  if (!value) return '未设置'
+  if (!value) return 'Not set'
   return format(parseISO(value), 'yyyy-MM-dd')
 }
 
@@ -160,13 +160,13 @@ export function monthCalendarDates(anchor: Date): Date[] {
 }
 
 export function formatCalendarDay(value: Date): string {
-  return new Intl.DateTimeFormat('zh-CN', { timeZone: 'UTC', month: 'numeric', day: 'numeric', weekday: 'short' }).format(value)
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'short', day: 'numeric', weekday: 'short' }).format(value)
 }
 
 export function formatCalendarMonth(value: Date): string {
-  return new Intl.DateTimeFormat('zh-CN', { timeZone: 'UTC', year: 'numeric', month: 'long' }).format(value)
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', year: 'numeric', month: 'long' }).format(value)
 }
 
 export function formatTime(value: string): string {
-  return new Intl.DateTimeFormat('zh-CN', { timeZone: APP_TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(parseISO(value))
+  return new Intl.DateTimeFormat('en-GB', { timeZone: APP_TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(parseISO(value))
 }

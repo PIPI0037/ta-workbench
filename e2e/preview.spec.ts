@@ -5,7 +5,7 @@ test('preview a complete teaching week with fictional records', async({page}, in
   await page.setViewportSize({width:1440,height:930})
   await page.clock.setFixedTime(new Date('2030-04-02T01:00:00Z'))
   await page.goto('/')
-  await expect(page.getByText('先建立你的第一个学期')).toBeVisible()
+  await expect(page.getByText('Create your first semester')).toBeVisible()
   await page.screenshot({path:info.outputPath('empty.jpg'),quality:86})
   const stamp='2030-04-01T03:00:00Z'
   const record={created_at:stamp,updated_at:stamp}
@@ -24,8 +24,8 @@ test('preview a complete teaching week with fictional records', async({page}, in
     sessions,tasks,task_updates:[],resources:[{...record,id:'guide',semester_id:'term',course_id:'drawing',name:'Workshop guide',resource_type:'Document',status:'Missing',is_sensitive:false}]}
   await page.goto('/settings')
   await page.locator('input[type=file]').setInputFiles({name:'fictional.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))})
-  await page.getByRole('button',{name:'确认恢复并替换'}).click()
-  await expect(page.getByText(/恢复完成/)).toBeVisible()
+  await page.getByRole('button',{name:'Restore and replace data'}).click()
+  await expect(page.getByText(/Restore complete/)).toBeVisible()
   await page.goto('/')
   await expect(page.locator('.resource-attention-panel')).toContainText('Workshop guide')
   await expect(page.getByText('Confirm field trip brief').first()).toBeVisible()
