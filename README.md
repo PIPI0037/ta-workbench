@@ -1,68 +1,55 @@
 # TA Workbench
 
-A teaching assistant is waiting for a lecturer to approve a field trip brief. The brief is due this Friday. Should it be listed under **Waiting** or **Due This Week**?
+I built TA Workbench to coordinate teaching across courses. When a workshop moves, I need to see the revised session, the materials still missing and the person I’m waiting to hear from. The workbench keeps those records linked and brings the next seven days into one view.
 
-TA Workbench keeps two facts separate. The task record says whose turn it is to act. The weekly view shows what needs attention first. A change in deadline can move a task without changing its status.
+**[Download the offline application](https://github.com/PIPI0037/ta-workbench/raw/refs/heads/main/TA-Workbench.html)** · [Browse the source](./src) · [See the browser tests](./e2e)
 
-**[Download the offline demo](./TA-Workbench.html)** using GitHub’s **Download raw file** button, then open it in a browser. All records are fictional. No sign-in, external requests or installation are needed.
+Open the downloaded HTML file in Chrome. The full application runs locally without an account, installation or server. The interface is primarily in Chinese. **New workspaces start empty.** The screenshots show a fictional drawing course created in an isolated browser test.
 
-![A task due on Friday is listed under Due This Week while its status remains Waiting.](./weekly-view.jpg)
+![Weekly dashboard with dated tasks and classes in a single timeline](./docs/dashboard.jpg)
 
-## Try the rule
+## Set up your first teaching week
 
-The example fixes today at Wednesday, 19 August 2026 in Hong Kong. Select a deadline for **Confirm field trip brief**.
+1. Open **设置** (Settings) → **新建学期** (New semester). Enter a name and dates, select **设为当前学期** (Set as current) and save. You can add teaching staff here too.
+2. Open **课程** (Courses) → **新建课程** (New course). Enter the course code and name. Open the saved course to assign staff and roles.
+3. In **日程** (Schedule), select a day to add a class or workshop. Switch between week, month and list views to check dates and times.
+4. Use **任务** (Tasks) to record a deadline and next action. Add a progress entry when you send a request. Set the status to **Waiting** and record who owes a reply.
+5. Under **资源** (Resources), link materials to a course, session or task. Mark missing items for follow-up. Return to **工作台** (Dashboard) to review the week.
 
-| Choice | Saved status | Weekly group |
-| --- | --- | --- |
-| Yesterday | Waiting | Overdue |
-| This Friday | Waiting | Due This Week |
-| Next Monday | Waiting | Waiting |
-| No deadline | Waiting | Waiting |
-| Mark complete | Completed | Removed from the active view |
+![Weekly calendar with four fictional teaching sessions and course filters](./docs/calendar.jpg)
 
-Select **Reopen task** to bring it back. The example uses three visible groups and four sample tasks. Its controls change in-memory state. Refreshing the page restores the starting example.
+## Why a task can be due and waiting
 
-## How the full workbench works
+Suppose a field trip brief is due this Friday and the lecturer still needs to approve it. The dashboard counts it once under **Due This Week**. Its saved status remains **Waiting**, so the status view still finds it alongside other outstanding replies. If Friday passes, the priority changes to **Overdue** without rewriting the task or its history.
 
-I designed TA Workbench for my own teaching coordination and built it with AI coding assistance. I chose to compute the weekly groups from existing records so that a new week cannot leave a stale copy of a task in yesterday’s list.
+I designed the workflow and built the application with AI coding assistance. The [dashboard selectors](./src/lib/dashboard.ts) compute urgency and status separately from the same records. The [unit tests](./src/lib/dashboard.test.ts) document the ordering rules.
 
-```mermaid
-flowchart LR
-    A[React task editor] --> B[Validate status change]
-    B --> C[IndexedDB transaction via Dexie]
-    C --> D[Current task]
-    C --> E[Append progress update]
-    D --> F[Weekly grouping]
-    G[Hong Kong calendar] --> F
-    F --> H[Dashboard]
-    E --> I[Task history]
-```
+## Architecture and data
 
-A change to **Waiting** requires a record of who or what is holding up the task. The application saves the current task and its progress entry in one transaction. The dashboard reads the current state. The history view keeps the sequence of changes available for review.
+- [React and TypeScript](./src/App.tsx) provide the dashboard, forms, calendar and detail pages. [The entry point](./src/main.tsx) uses hash navigation for the offline file and browser routes on a web server.
+- [Dexie and IndexedDB](./src/db.ts) store eight related tables in the browser. The public build uses its own database, `ta-workbench-public-v1`. It ships without institutional records or automatic imports. Calendar dates use Hong Kong time.
+- [Zod schemas](./src/schemas.ts) validate records. [Backup and restore](./src/lib/backup.ts) checks relationships and replaces data in a transaction. The settings screen previews record counts and initiates a download of the current data before a confirmed restore.
+- [Six CSV exports](./src/lib/csv.ts) cover semesters, courses, sessions, tasks, progress updates and resources. Resource URLs marked sensitive are redacted in CSV. Full JSON backups include all fields.
 
-The original application uses React, TypeScript, Dexie and IndexedDB. Vitest covers date boundaries and task transitions. Playwright exercises a workflow from the inbox to a saved progress entry. Course materials, institutional links, real schedules, identities and the private database are excluded from this repository.
-
-## What this repository contains
-
-This is a reduced, AI-assisted reconstruction of the weekly grouping rule. It uses date-only deadlines and a fixed example clock. The full editor, persistent storage, time-specific deadlines and ordering within groups are outside the demo.
-
-- [weekly.ts](./weekly.ts) derives one group per active record. Earlier conditions win. A date-only deadline stays open throughout its calendar day.
-- [weekly.test.ts](./weekly.test.ts) tests Monday rollover, closed tasks, non-mutation, unique placement and invalid dates.
-- [main.tsx](./main.tsx) renders the example and its controls. The saved status and the computed group are visible side by side.
-- [TA-Workbench.html](./TA-Workbench.html) bundles the example for offline viewing, including the React runtime and licence notices.
+**Keep your backups private.** Data stays in the current browser profile. There is no cloud sync. Export a JSON backup in **设置** before moving the file, changing browsers or clearing site data. Confirm that the download completed before replacing records.
 
 ## Run from source
 
-Use Node.js 22.12 or later in the 22.x series with npm.
+Tested with Node.js 22.22 and npm. From the repository root, run
 
 ```sh
-npm install
-npm test
+npm ci
 npm run dev
 ```
 
-Run `npm run build` to type-check and generate the browser build in `dist/`. Run `node offline.mjs` after the build to regenerate the self-contained HTML file.
+To check the code, rebuild the standalone file and exercise both versions in Chromium, run
 
-## Design trade-off
+```sh
+npm run lint
+npm test
+npm run offline
+npx playwright install chromium
+npm run e2e
+```
 
-A deadline-first display makes an urgent dependency visible. It can also make the **Waiting** count look smaller than the number of outstanding replies. In the full application, a separate view groups records by their saved status. A coordinator checking every outstanding reply should use that view.
+The [offline build script](./offline.mjs) packages the Vite bundle, styles and third-party notices into `TA-Workbench.html`. The [screenshot test](./e2e/preview.spec.ts) creates fictional records only in its temporary browser profile.

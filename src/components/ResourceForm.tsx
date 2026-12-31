@@ -1,0 +1,72 @@
+import { useState, type FormEvent } from 'react'
+import { DropdownSelect } from './DropdownSelect'
+import { fromDateTimeLocal, toDateTimeLocal } from '../lib/date'
+import type { Course, Resource, ResourceStatus, ResourceType, Semester, Session, Task } from '../types'
+import type { ResourceInput } from '../lib/resource'
+
+type FieldErrors = Record<string, string>
+type ResourceFormState = Omit<ResourceInput, 'last_review_at' | 'next_review_at'> & { last_review_at: string; next_review_at: string }
+const resourceTypes: ResourceType[] = ['OneDrive', 'Moodle', 'Website', 'Document', 'Other']
+const resourceStatuses: ResourceStatus[] = ['Ready', 'Needs Update', 'Broken', 'Missing', 'Archived']
+
+function formStateFromResource(resource: Resource | undefined, defaultSemesterId: string | undefined, defaultCourseId?: string, defaultSessionId?: string, defaultTaskId?: string, courses: Course[] = [], sessions: Session[] = [], tasks: Task[] = []): ResourceFormState {
+  if (resource) return { semester_id: resource.semester_id, course_id: resource.course_id ?? '', session_id: resource.session_id ?? '', task_id: resource.task_id ?? '', name: resource.name, resource_type: resource.resource_type, status: resource.status, url: resource.url ?? '', is_sensitive: resource.is_sensitive, last_review_at: toDateTimeLocal(resource.last_review_at), next_review_at: toDateTimeLocal(resource.next_review_at), notes: resource.notes ?? '' }
+  const session = defaultSessionId ? sessions.find((item) => item.id === defaultSessionId) : undefined
+  const task = defaultTaskId ? tasks.find((item) => item.id === defaultTaskId) : undefined
+  const courseId = defaultCourseId ?? session?.course_id ?? task?.course_id ?? ''
+  const course = courseId ? courses.find((item) => item.id === courseId) : undefined
+  return { semester_id: session && course ? course.semester_id : task?.semester_id ?? course?.semester_id ?? defaultSemesterId ?? '', course_id: courseId, session_id: defaultSessionId ?? '', task_id: defaultTaskId ?? '', name: '', resource_type: 'Website', status: 'Missing', url: '', is_sensitive: false, last_review_at: '', next_review_at: '', notes: '' }
+}
+
+function FieldError({ message }: { message?: string }) {
+  return message ? <p className="field-error" role="alert">{message}</p> : null
+}
+
+export function ResourceForm({ resource, semesters, courses, sessions, tasks, defaultSemesterId, defaultCourseId, defaultSessionId, defaultTaskId, errors, onCancel, onSubmit }: { resource?: Resource; semesters: Semester[]; courses: Course[]; sessions: Session[]; tasks: Task[]; defaultSemesterId?: string; defaultCourseId?: string; defaultSessionId?: string; defaultTaskId?: string; errors: FieldErrors; onCancel: () => void; onSubmit: (value: ResourceInput) => void }) {
+  const [value, setValue] = useState<ResourceFormState>(() => formStateFromResource(resource, defaultSemesterId, defaultCourseId, defaultSessionId, defaultTaskId, courses, sessions, tasks))
+  const courseMap = new Map(courses.map((course) => [course.id, course]))
+  const taskMap = new Map(tasks.map((task) => [task.id, task]))
+  const selectableCourses = courses.filter((course) => course.status !== 'Archived' && semesters.find((semester) => semester.id === course.semester_id)?.status !== 'Archived')
+  const selectableSessions = sessions.filter((session) => session.status !== 'Cancelled' && session.course_id === value.course_id)
+
+  function update<Key extends keyof ResourceFormState>(key: Key, nextValue: ResourceFormState[Key]) {
+    setValue((current) => ({ ...current, [key]: nextValue }))
+  }
+
+  function selectCourse(courseId: string) {
+    const course = courseMap.get(courseId)
+    setValue((current) => ({ ...current, course_id: courseId, session_id: '', task_id: '', semester_id: course?.semester_id ?? current.semester_id }))
+  }
+
+  function selectSession(sessionId: string) {
+    const session = sessions.find((item) => item.id === sessionId)
+    const course = session ? courseMap.get(session.course_id) : undefined
+    setValue((current) => ({ ...current, session_id: sessionId, task_id: '', course_id: session?.course_id ?? current.course_id, semester_id: course?.semester_id ?? current.semester_id }))
+  }
+
+  function selectTask(taskId: string) {
+    const task = taskMap.get(taskId)
+    setValue((current) => ({ ...current, task_id: taskId, session_id: '', course_id: task?.course_id ?? current.course_id, semester_id: task?.semester_id ?? current.semester_id }))
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    onSubmit({ ...value, url: value.url?.trim() || undefined, last_review_at: fromDateTimeLocal(value.last_review_at), next_review_at: fromDateTimeLocal(value.next_review_at) })
+  }
+
+  const selectedTask = value.task_id ? taskMap.get(value.task_id) : undefined
+  const courseLocked = Boolean(value.session_id || (selectedTask?.course_id))
+  const semesterLocked = Boolean(value.course_id || value.session_id || value.task_id)
+  return (
+    <form className="editor-card" onSubmit={submit} noValidate>
+      <div className="editor-card__heading"><div><p className="eyebrow">{resource ? 'EDIT RESOURCE' : 'NEW RESOURCE'}</p><h2>{resource ? '编辑资源' : '登记正式来源'}</h2></div><button type="button" className="icon-button" onClick={onCancel} aria-label="关闭表单">×</button></div>
+      <FieldError message={errors.form} />
+      <div className="form-grid"><label>资源名称<input autoFocus value={value.name} onChange={(event) => update('name', event.target.value)} placeholder="例如：Week 4 handout" aria-invalid={Boolean(errors.name)} /><FieldError message={errors.name} /></label><label>资源类型<DropdownSelect value={value.resource_type} onChange={(event) => update('resource_type', event.target.value as ResourceType)}>{resourceTypes.map((item) => <option value={item} key={item}>{item}</option>)}</DropdownSelect></label><label>复核状态<DropdownSelect value={value.status} onChange={(event) => update('status', event.target.value as ResourceStatus)}>{resourceStatuses.map((item) => <option value={item} key={item}>{item}</option>)}</DropdownSelect><FieldError message={errors.status} /></label><label className="checkbox-label"><input type="checkbox" checked={value.is_sensitive} onChange={(event) => update('is_sensitive', event.target.checked)} /><span>敏感来源<small>列表只显示名称和域名，不显示查询参数。</small></span></label></div>
+      <div className="form-grid"><label>所属学期<DropdownSelect value={value.semester_id} disabled={semesterLocked} onChange={(event) => update('semester_id', event.target.value)} aria-invalid={Boolean(errors.semester_id)}><option value="">请选择学期</option>{semesters.filter((semester) => semester.status !== 'Archived').map((semester) => <option value={semester.id} key={semester.id}>{semester.name}</option>)}</DropdownSelect><FieldError message={errors.semester_id} /></label><label>所属课程（可选）<DropdownSelect value={value.course_id ?? ''} disabled={courseLocked} onChange={(event) => selectCourse(event.target.value)} aria-invalid={Boolean(errors.course_id)}><option value="">综合资源，不关联课程</option>{selectableCourses.map((course) => <option value={course.id} key={course.id}>{course.code} · {course.name}</option>)}</DropdownSelect><FieldError message={errors.course_id} /></label><label>关联 Session（可选）<DropdownSelect value={value.session_id ?? ''} disabled={!value.course_id || Boolean(value.task_id)} onChange={(event) => selectSession(event.target.value)} aria-invalid={Boolean(errors.session_id)}><option value="">不关联 Session</option>{selectableSessions.map((session) => <option value={session.id} key={session.id}>{session.topic}</option>)}</DropdownSelect><FieldError message={errors.session_id} /></label><label>关联 Task（可选）<DropdownSelect value={value.task_id ?? ''} onChange={(event) => selectTask(event.target.value)} aria-invalid={Boolean(errors.task_id)}><option value="">不关联 Task</option>{tasks.map((task) => <option value={task.id} key={task.id}>{task.title}</option>)}</DropdownSelect><FieldError message={errors.task_id} /></label></div>
+      <label>正式来源链接<input type="url" value={value.url} onChange={(event) => update('url', event.target.value)} placeholder={value.status === 'Missing' ? 'Missing 状态可暂时留空' : 'https://...'} aria-invalid={Boolean(errors.url)} /><FieldError message={errors.url} /></label>
+      <div className="form-grid"><label>最近复核时间（可选）<input type="datetime-local" step="900" value={value.last_review_at} onChange={(event) => update('last_review_at', event.target.value)} /></label><label>下次复核时间（可选）<input type="datetime-local" step="900" value={value.next_review_at} onChange={(event) => update('next_review_at', event.target.value)} /></label></div>
+      <label>备注<textarea rows={3} value={value.notes} onChange={(event) => update('notes', event.target.value)} placeholder="记录来源用途、复核结论或访问提醒" /></label>
+      <div className="form-actions"><button type="button" className="button" onClick={onCancel}>取消</button><button type="submit" className="button button--primary">保存资源</button></div>
+    </form>
+  )
+}

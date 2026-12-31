@@ -1,14 +1,13 @@
-// Inline the local Vite build for offline review without a web server.
 import {readFileSync, writeFileSync} from 'node:fs'
-const read = path => readFileSync(path, 'utf8')
-const source = read('dist/index.html')
-const js = source.match(/src="(\/assets\/[^"]+\.js)"/)?.[1]
-const css = source.match(/href="(\/assets\/[^"]+\.css)"/)?.[1]
-if (!js || !css) throw Error('Expected one JS and one CSS entry in dist/index.html')
-const notices = ['react','react-dom','scheduler'].map(pkg => pkg+'\n'+read('node_modules/'+pkg+'/LICENSE'))
-const html = source
-  .replace(/<script type="module"[^>]*><\/script>/,'')
-  .replace(/<link rel="stylesheet"[^>]*>/,()=>'<style>'+read('dist'+css)+'</style>')
-  .replace('</body>',()=>'<script>'+read('dist'+js).replace(/<\/script/gi,'<\\/script')+
-    '</script>\n<!--\n'+notices.join('\n')+'\n-->\n</body>')
-writeFileSync('TA-Workbench.html',html)
+const read = name => readFileSync('dist/' + name, 'utf8')
+const html = read('index.html')
+const app = html.match(/src="\/(assets\/[^"]+\.js)"/)?.[1]
+const css = html.match(/href="\/(assets\/[^"]+\.css)"/)?.[1]
+if (!app || !css) throw new Error('Unexpected Vite output')
+const offline = html
+  .replace(/<script type="module"[^>]*><\/script>/, '')
+  .replace(/<link rel="stylesheet"[^>]*>/, () => '<style>' + read(css) + '</style>')
+  .replace('</body>', () => '<script type="module">' + read(app).replace(/<\/script/gi,'<\\/script') +
+    '</script>\n<script type="application/json" id="third-party-notices">' +
+    read('notices.json').replaceAll('<','\\u003c') + '</script>\n</body>')
+writeFileSync('TA-Workbench.html', offline)
